@@ -1,26 +1,29 @@
 {
   "R0000053.JPG": {
-    "caption": "Palo Alto Baylands",
+    "place": "Palo Alto Baylands",
     "date": "2026-11-23"
   },
   "R0000071.JPG": {
-    "caption": "Post-Pacific Overlook Climb",
+    "caption": "Post-Climb View from the Top",
+    "place": "Pacific Overlook, SF",
     "date": "2026-11-28"
   },
   "R0000083.JPG": {
-    "caption": "The Ramp",
+    "place": "The Ramp, SF",
     "date": "2026-11-28"
   },
   "R0000085.JPG": {
-    "caption": "Inaugural Figure Bike Ride @ Marina Green",
+    "caption": "Inaugural Figure Bike Ride",
+    "place": "Marina Green",
     "date": "2026-11-28"
   },
   "R0000092.JPG": {
-    "caption": "San Mateo to Menlo Park",
+    "place": "Los Prados Park, San Mateo",
+    "caption": "",
     "date": "2026-12-06"
   },
   "R0000106.JPG": {
-    "caption": "Los Altos Hills",
+    "place": "Los Altos Hills",
     "date": "2026-12-12"
   }
 }

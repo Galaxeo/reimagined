@@ -82,16 +82,20 @@ export default function PhotoGrid({ photos, label, detailsFor }: Props) {
             )}
             <img
               src={photo.full}
-              alt={details?.title ?? `${label} photo ${selected! + 1}`}
+              alt={details?.title ?? details?.text ?? `${label} photo ${selected! + 1}`}
             />
             {details && (
               <div>
                 {details.title && (
                   <p style={{ fontSize: "1.5rem" }}>{details.title}</p>
                 )}
-                {details.text && <p>{details.text}</p>}
+                {details.text && (
+                  <p style={{ fontSize: ".9rem", color: "var(--text-muted)" }}>
+                    {details.text}
+                  </p>
+                )}
                 {details.note && (
-                  <p style={{ fontSize: ".8rem", color: "var(--text-muted)" }}>
+                  <p style={{ fontSize: ".8rem", color: "var(--text-subtle)" }}>
                     {details.note}
                   </p>
                 )}
@@ -129,14 +133,14 @@ export default function PhotoGrid({ photos, label, detailsFor }: Props) {
         )}
       <div className="kbCont">
         {photos.map((p, i) => (
-          <img
-            key={p.name}
-            className="kbImage"
-            src={p.thumb}
-            alt={detailsFor?.(p.name)?.title ?? `${label} photo ${i + 1}`}
-            loading="lazy"
-            onClick={() => setSelected(i)}
-          />
+          <div key={p.name} className="photoThumb" onClick={() => setSelected(i)}>
+            <img
+              className="kbImage"
+              src={p.thumb}
+              alt={detailsFor?.(p.name)?.title ?? detailsFor?.(p.name)?.text ?? `${label} photo ${i + 1}`}
+              loading="lazy"
+            />
+          </div>
         ))}
       </div>
     </>

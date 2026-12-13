@@ -22,6 +22,7 @@ function describe({ date, place, lat, lon, caption, strava }: Taken): PhotoDetai
         href: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=13/${lat}/${lon}`,
       },
   ].filter((link) => !!link);
+  // place is the headline; the caption and date are smaller lines under it
   const details = { title: place, text: caption, note: date && formatDate(date), links };
   return place || caption || date || links.length ? details : undefined;
 }
