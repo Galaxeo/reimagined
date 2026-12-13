@@ -1,5 +1,8 @@
 /* Custom Fonts */
 @import url("https://fonts.googleapis.com/css2?family=Fira+Sans&display=swap");
+/* Chinese text (lang="zh"): RodinL is Japanese and lacks simplified characters like 骑 and 键,
+   so use Noto Sans SC; Google serves it in small slices, only the ones a page needs */
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300&display=swap");
 @font-face {
   font-family: "RodinL";
   src: url("/RodinL.woff") format("woff");
@@ -791,4 +794,75 @@ body,
 }
 .gearRow a:hover {
   color: var(--text-strong);
+}
+:lang(zh) {
+  font-family: "Noto Sans SC", "RodinL", sans-serif;
+  font-weight: 300;
+}
+/* a Chinese name beside its English title, quieter (hobby titles) */
+.zhAside {
+  margin-left: 0.5em;
+  font-size: 0.75em;
+  letter-spacing: 0.08em;
+  opacity: 0.55;
+}
+/* the avatar on the about page opens the profile card */
+.aboutAvatar {
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 3%;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+.aboutAvatar:hover {
+  transform: scale(1.03);
+  border: none;
+}
+.aboutAvatar:focus:not(:focus-visible) {
+  outline: none;
+}
+.aboutAvatar img {
+  display: block;
+  height: 125px;
+  border-radius: 3%;
+}
+.profileBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--overlay);
+  animation: silo-fade 0.25s;
+}
+.profileCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: min(320px, 90vw);
+  padding: 28px 24px 12px;
+  box-sizing: border-box;
+  background-color: var(--bg);
+  border: 1px solid var(--line);
+  cursor: default;
+}
+.profileCardAvatar {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 3%; /* matches the avatar on the about page */
+  margin-bottom: 8px;
+}
+.profileCardName {
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+}
+.profileCardNameZh {
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  opacity: 0.55;
+  margin-bottom: 14px;
 }

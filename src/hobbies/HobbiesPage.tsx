@@ -24,7 +24,14 @@ export default function Hobbies() {
           ))}
         </nav>
         <main key={current.slug} className="hobbiesPage">
-          <p className="hobbyTitle">{current.label}</p>
+          <p className="hobbyTitle">
+            {current.label}
+            {current.labelZh && (
+              <span lang="zh" className="zhAside">
+                {current.labelZh}
+              </span>
+            )}
+          </p>
           <Page />
           <p className="kbCommissions" onClick={() => navigate("/", { state: { section: "about" } })}>
             back
