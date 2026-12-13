@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Settings } from "lucide-react";
 import "./App.css";
@@ -79,26 +79,32 @@ export default function Timer() {
   const lastSpaceRef = useRef(0);
   const finalBeepRef = useRef<FinalBeep>(finalBeep);
 
-  controlModeRef.current = controlMode;
-  finalBeepRef.current = finalBeep;
-
   const beeps = TIMER_MODES[timerMode].beeps;
   const beepsRef = useRef<Beep[]>(beeps);
-  beepsRef.current = beeps;
   const timerModeRef = useRef<TimerMode>(timerMode);
-  timerModeRef.current = timerMode;
   const finalAt = beeps[beeps.length - 1].at;
 
-  function clearRepeat() {
+  // layout effect so the refs are current before any key handler or effect reads them
+  useLayoutEffect(() => {
+    controlModeRef.current = controlMode;
+    finalBeepRef.current = finalBeep;
+    beepsRef.current = beeps;
+    timerModeRef.current = timerMode;
+  });
+
+  const clearRepeat = useCallback(() => {
     if (repeatRef.current) {
       clearInterval(repeatRef.current);
       repeatRef.current = null;
     }
-  }
+  }, []);
 
-  function beep(freq: number) {
+  const beep = useCallback((freq: number) => {
     if (!audioRef.current) {
-      audioRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtx =
+        window.AudioContext ??
+        (window as typeof window & { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      audioRef.current = new AudioCtx();
     }
     const ctx = audioRef.current;
     if (ctx.state === "suspended") ctx.resume();
@@ -140,9 +146,9 @@ export default function Timer() {
     setIsFlashing(true);
     if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
     flashTimeoutRef.current = setTimeout(() => setIsFlashing(false), 300);
-  }
+  }, []);
 
-  function armRepeat(freq: number, everyMs: number) {
+  const armRepeat = useCallback((freq: number, everyMs: number) => {
     clearRepeat();
     beep(freq);
     let rings = 1;
@@ -153,10 +159,10 @@ export default function Timer() {
         clearRepeat();
       }
     }, everyMs);
-  }
+  }, [beep, clearRepeat]);
 
   // arrow keys nudge the clock; the beeps re-arm so they match the new time
-  function seek(deltaMs: number) {
+  const seek = useCallback((deltaMs: number) => {
     if (!isRunningRef.current) return;
     const now = performance.now();
     startRef.current = Math.min(startRef.current - deltaMs, now);
@@ -170,9 +176,9 @@ export default function Timer() {
     } else {
       clearRepeat();
     }
-  }
+  }, [armRepeat, clearRepeat]);
 
-  const tick = useCallback(() => {
+  const tick = useCallback(function tick() {
     const seconds = (performance.now() - startRef.current) / 1000;
     setElapsed(seconds);
     for (const { at, freq, repeatEvery } of beepsRef.current) {
@@ -186,7 +192,7 @@ export default function Timer() {
       }
     }
     rafRef.current = requestAnimationFrame(tick);
-  }, []);
+  }, [armRepeat, beep]);
 
   const start = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -198,7 +204,7 @@ export default function Timer() {
     setIsRunning(true);
     isRunningRef.current = true;
     rafRef.current = requestAnimationFrame(tick);
-  }, [tick]);
+  }, [tick, clearRepeat]);
 
   const pausedAtRef = useRef(0); // ms elapsed at the moment of stop
 
@@ -223,7 +229,7 @@ export default function Timer() {
     }
     setIsRunning(false);
     isRunningRef.current = false;
-  }, []);
+  }, [beep, clearRepeat]);
   
   const resume = useCallback(() => {
     if (isRunningRef.current || pausedAtRef.current <= 0) return; // nothing to resume
@@ -243,14 +249,14 @@ export default function Timer() {
     setIsRunning(true);
     isRunningRef.current = true;
     rafRef.current = requestAnimationFrame(tick);
-  }, [tick]);
+  }, [tick, armRepeat, clearRepeat]);
 
  
 
   useEffect(() => {
     // swapping presets mid-run re-arms the new marks against the current time
     if (isRunningRef.current) seek(0);
-  }, [timerMode]);
+  }, [timerMode, seek]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -261,7 +267,8 @@ export default function Timer() {
       }
       if (e.code === "KeyR") {
         if (e.repeat) return;
-        isRunningRef.current ? stop() : resume();
+        if (isRunningRef.current) stop();
+        else resume();
         return;
       }
       if (e.code !== "Space") return;
@@ -269,7 +276,8 @@ export default function Timer() {
       if (e.repeat) return; // holding space shouldn't machine-gun restarts
 
       if (controlModeRef.current === "toggle") {
-        isRunningRef.current ? stop() : start();
+        if (isRunningRef.current) stop();
+        else start();
         return;
       }
 
@@ -287,7 +295,7 @@ export default function Timer() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [start, stop, resume]);
+  }, [start, stop, resume, seek]);
 
   useEffect(() => {
     return () => {
@@ -348,7 +356,7 @@ export default function Timer() {
               gap: 8,
               padding: 12,
               borderRadius: 4,
-              backgroundColor: "rgba(15, 15, 15, 0.8)",
+              backgroundColor: "var(--overlay)",
             }}
           >
             <select
@@ -410,7 +418,7 @@ export default function Timer() {
           }}
           style={{
             fontSize: "30vh",
-            color: isFlashing ? "#FFD700" : "inherit",
+            color: isFlashing ? "var(--flash)" : "inherit",
             transition: "color 0.1s ease-in-out",
             lineHeight: 1,
             margin: 0,
@@ -427,7 +435,8 @@ export default function Timer() {
         <p
           className="middleLogo workInfoClose"
           onClick={() => {
-            isRunning ? stop() : start();
+            if (isRunning) stop();
+            else start();
           }}
         >
           {isRunning ? "stop" : "start"}

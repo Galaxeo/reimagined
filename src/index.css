@@ -70,14 +70,39 @@ general width is 650px;
   font-weight: 400;
 
   color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #202023;
+  --bg: #202023;
+  --text-strong: #ffffff;
+  --text: #ededed;
+  --text-muted: #c8c8c8;
+  --text-subtle: #ababab;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --overlay: rgba(15, 15, 15, 0.92);
+  --flash: #ffd700;
+
+  color: var(--text);
+  background-color: var(--bg);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
+}
+
+/* follows the visitor's OS setting; no toggle */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f5f2;
+    --text-strong: #000000;
+    --text: #1d1d1f;
+    --text-muted: #48484c;
+    --text-subtle: #66666b;
+    --line: rgba(0, 0, 0, 0.12);
+    --line-strong: rgba(0, 0, 0, 0.2);
+    --overlay: rgba(246, 245, 242, 0.92);
+    --flash: #b8860b;
+  }
 }
 
 a {
@@ -109,7 +134,7 @@ button {
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
+  background-color: transparent;
   cursor: pointer;
   transition: border-color 0.25s;
 }

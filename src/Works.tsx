@@ -1,182 +1,154 @@
-// @ts-nocheck
+import { Fragment } from "react";
 import "./App.css";
-import { useState } from "react";
-const workDescriptions = [
+
+type Link = { label: string; href: string };
+
+type Paper = {
+  title: string;
+  authors: string[];
+  venue: string;
+  year: number;
+  links: Link[];
+};
+
+type Project = {
+  title: string;
+  subtitle: string;
+  type: string;
+  venue: string;
+  tools: string[];
+  description: string;
+  links: Link[];
+};
+
+const SELF = "J. Cheok";
+const AUTHORS = ["A. Keramati", SELF, "J. Horne", "M. Warschauer"];
+
+const papers: Paper[] = [
   {
-    title: "Keyboard Data Analysis",
-    tools: "Python, Pandas, Matplotlib, Seaborn",
-    description:
-      "A data analysis project conducted to see if marketing tactics within the mechanical keyboard industry in the early 2010s were able to continue to have effects on sales in the 2020s.",
-    link: "https://github.com/Galaxeo/keyboard-data-analysis",
+    title: "The Confident Liar: Diagnosing Multi-Agent Debate with Log-Probabilities and LLM-as-Judge",
+    authors: AUTHORS,
+    venue: "ACL 2026 · Student Research Workshop",
+    year: 2026,
+    links: [{ label: "ACL Anthology", href: "https://aclanthology.org/2026.acl-srw.121/" }],
   },
   {
-    title: "Futoshiki Solver",
-    tools: "Python",
-    description:
-      "A Python program that solves Futoshiki puzzles using a backtracking & forward checking algorithm.",
-    link: "https://github.com/Galaxeo/futoshiki",
+    title: "Early-Token Confidence Predicts Reasoning Quality in Multi-Agent LLM Debate",
+    authors: AUTHORS,
+    venue: "GEM 2026",
+    year: 2026,
+    links: [{ label: "ACL Anthology", href: "https://aclanthology.org/2026.gem-main.60/" }],
   },
   {
-    title: "15-Puzzle Solver",
-    tools: "Python",
-    description:
-      "A Python program that solves 15-puzzle problems using the A* algorithm with the Manhattan Distance heuristic.",
-    link: "https://github.com/Galaxeo/15-puzzle",
-  },
-  {
-    title: "Pokemon Memory Game",
-    tools: "JavaScript, React, Vite",
-    description:
-      "A memory game built using React and Vite focusing on the utilization of useEffect by dealing with external sources like the PokéAPI.",
-    link: "https://github.com/Galaxeo/memory-game",
-    demo: "https://galaxeo.github.io/memory-game/",
-  },
-  {
-    title: "CV/Resume Maker",
-    tools: "JavaScript, React, Vite",
-    description: "A CV/Resume maker built using React and Vite",
-    link: "https://github.com/Galaxeo/cv-applicationk",
-    demo: "https://galaxeo.github.io/cv-application/",
-  },
-  {
-    title: "SAP Script (Artemis Networks)",
-    tools: "Python",
-    description:
-      "A Python script that accepts phone IDs or the IPs of phones and returns their location within the SAP stadium. Reduced the time it took to locate phones from 30 minutes to mere seconds.",
-    link: "https://github.com/Galaxeo/SAP-script",
-  },
-  {
-    title: "Website (Version 1.0)",
-    tools: "HTML, CSS",
-    description:
-      "The first version of my personal website, utilizing vanilla HTML and CSS, designed from the ground up to be responsive and mobile-friendly.",
-    link: "https://github.com/Galaxeo/webpage",
-  },
-  {
-    title: "Basketball Data Analysis",
-    tools: "Python, Pandas, Numpy, Matplotlib",
-    description:
-      "A data analysis project conducted to test whether or not monikers given to certain basketball players based on their performance in the playoffs were accurate.",
-    link: "https://github.com/Galaxeo/basketballproject",
-  },
-  {
-    title: "To-do List Web Application",
-    tools: "HTML, CSS, JavaScript, Webpack",
-    description:
-      "A to-do list web application built using HTML, CSS, and JavaScript. The main focus of this project was to become familiar with the webpack module builder in order to separate and bundle the JS files.",
-    link: "https://github.com/Galaxeo/todo-list",
-  },
-  {
-    title: "The Odin Project repository",
-    tools: "HTML, CSS, JavaScript, React",
-    description:
-      "A repository of all the projects I've completed from The Odin Project's full stack curriculum.",
-    link: "https://github.com/Galaxeo/odin",
-  },
-  {
-    title: "3D Portfolio",
-    tools: "React, Vite, Three.js (React-Three-Fiber)",
-    description:
-      "A 3D iteration of my portfolio, made to be interactive and visually appealing.",
-    link: "https://github.com/Galaxeo/3d-gallery",
-    demo: "https://nimble-daffodil-21602f.netlify.app/",
-  },
-  {
-    title: "Portfolio (Version 2.0)",
-    tools: "React, Vite, TypeScript, CSS, HTML",
-    description:
-      "The second version of my personal website, built using React, Vite, and TypeScript.",
-    link: "https://github.com/Galaxeo/reimagined",
+    title: "The First Tokens Matter: Early Confidence Signals for Evaluating LLM Reasoning",
+    authors: AUTHORS,
+    venue: "ICLR 2026 · Workshop on LLM Reasoning",
+    year: 2026,
+    links: [{ label: "OpenReview", href: "https://openreview.net/forum?id=0FOOrwSQ9E" }],
   },
 ];
-function Works() {
-  const imagePaths = Array.from(
-    { length: 12 },
-    (_, i) => `/assets/Works/${i + 1}.webp`
-  );
-  const [selectedImage, setSelectedImage] = useState(null);
-  const handleSelectedImage = (i) => {
-    setSelectedImage(i);
-  };
 
+const projects: Project[] = [
+  {
+    title: "PapyrusAI",
+    subtitle: "Digital Learning Lab",
+    type: "Web Application",
+    venue: "UC Irvine",
+    tools: ["React", "TypeScript", "Python", "AWS"],
+    description:
+      "Built an analytics dashboard enabling real-time classroom usage insights, with a React frontend and AWS Lambda backend. Currently developing a multi-agent debate pipeline for automated essay scoring, extending the LLM-as-Judge framework from our ICLR paper to evaluate student writing.",
+    links: [
+      { label: "Project", href: "https://www.genaied.org/papyrusai.html" },
+      { label: "GitHub", href: "https://github.com/UCI-DLL/PapyrusAI" },
+    ],
+  },
+  {
+    title: "wav2sleep · PyHealth",
+    subtitle: "Sleep Stage Classification from Waveforms",
+    type: "Open Source",
+    venue: "PyHealth · UIUC",
+    tools: ["Python", "PyTorch", "PyHealth"],
+    description:
+      "Implemented wav2sleep into PyHealth, an open-source clinical ML library. wav2sleep is a unified sleep staging model that jointly trains across heterogeneous polysomnography datasets, supporting cardio-respiratory (ECG, PPG, respiratory) and neural (EOG) modalities with variable signal availability at test-time.",
+    links: [{ label: "GitHub", href: "https://github.com/Galaxeo/PyHealth-proj" }],
+  },
+];
+
+function Links({ links }: { links: Link[] }) {
   return (
-    <>
-      <div
-        className="worksInfoLayer"
-      // onClick={() => {
-      //   handleSelectedImage(null);
-      // }}
-      >
-        {selectedImage != null && (
-          <>
-            <div className="workInfo">
-              <img className="workImg" src={imagePaths[selectedImage]}></img>
-              <div className="workDesc">
-                <p style={{ fontSize: ".75rem", color: "grey" }}>Project</p>
-                <p style={{ fontSize: "1.5rem" }}>
-                  {workDescriptions[selectedImage].title}
-                </p>
-                <p style={{ fontSize: ".75rem", color: "grey" }}>Tools</p>
-                <p>{workDescriptions[selectedImage].tools}</p>
-                <p style={{ fontSize: ".75rem", color: "grey" }}>Description</p>
-                <p>{workDescriptions[selectedImage].description}</p>
-                <div className="workHelpers">
-                  <a
-                    href={workDescriptions[selectedImage].link}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    Repo
-                  </a>
-                  {workDescriptions[selectedImage].demo && (
-                    <a
-                      href={workDescriptions[selectedImage].demo}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                    >
-                      Demo
-                    </a>
-                  )}
-                </div>
-                <p
-                  style={{ marginTop: "10px" }}
-                  className="workInfoClose"
-                  onClick={() => {
-                    handleSelectedImage(null);
-                  }}
-                >
-                  close
-                </p>
-              </div>
+    <div className="workHelpers">
+      {links.map((link, i) => (
+        <Fragment key={link.href}>
+          {i > 0 && <span className="aboutLinkDot">·</span>}
+          <a href={link.href} target="_blank" rel="noreferrer noopener">
+            {link.label}
+          </a>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+function Works() {
+  return (
+    <div className="works">
+      <div className="featuredWorks">
+        <p className="featuredWorksHeader">papers</p>
+        <div className="papersCont">
+          {papers.map((paper) => (
+            <div key={paper.title} className="paperRow">
+              <p className="featuredWorkTitle">{paper.title}</p>
+              <p className="paperAuthors">
+                {paper.authors.map((author, i) => (
+                  <Fragment key={author}>
+                    {i > 0 && ", "}
+                    {author === SELF ? <span className="paperSelf">{author}</span> : author}
+                  </Fragment>
+                ))}
+              </p>
+              <p className="featuredWorkVenue">{paper.venue}</p>
+              {paper.links.length > 0 && <Links links={paper.links} />}
             </div>
-          </>
-        )}
-      </div>
-      <div className="works">
-        <div className="worksCont">
-          {imagePaths.map((url, i) => {
-            return (
-              <img
-                key={i}
-                src={url}
-                className="worksPreview"
-                onClick={() => {
-                  handleSelectedImage(i);
-                }}
-              ></img>
-            );
-          })}
+          ))}
         </div>
-        <a
-          className="kbCommissions"
-          href={"https://github.com/galaxeo"}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          github
-        </a>
+
+        <p className="featuredWorksHeader">projects</p>
+        <div className="featuredWorksCont">
+          {projects.map((project) => (
+            <div key={project.title} className="featuredWorkCard">
+              <p className="featuredWorkType">{project.type}</p>
+              <p className="featuredWorkTitle">{project.title}</p>
+              <p className="featuredWorkSubtitle">{project.subtitle}</p>
+              <p className="featuredWorkVenue">{project.venue}</p>
+              <p className="featuredWorkDesc">{project.description}</p>
+              <div className="featuredWorkTags">
+                {project.tools.map((tool) => (
+                  <span key={tool} className="featuredWorkTag">
+                    {tool}
+                  </span>
+                ))}
+              </div>
+              <Links links={project.links} />
+            </div>
+          ))}
+        </div>
+
+        <div className="workHelpers">
+          <a
+            className="kbCommissions"
+            href="https://scholar.google.com/citations?user=hqcUkdkAAAAJ&hl=en"
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            google scholar
+          </a>
+          <span className="aboutLinkDot">·</span>
+          <a className="kbCommissions" href="https://github.com/galaxeo" target="_blank" rel="noreferrer noopener">
+            github
+          </a>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 

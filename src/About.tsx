@@ -1,71 +1,59 @@
 import "./App.css";
+import { Github, GraduationCap, Linkedin, FileText, Mail } from "lucide-react";
 import icon from "/assets/icon.png";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+
+const links = [
+  { icon: <Github size={16} />, label: "GitHub", href: "https://github.com/Galaxeo" },
+  {
+    icon: <GraduationCap size={16} />,
+    label: "Scholar",
+    href: "https://scholar.google.com/citations?user=hqcUkdkAAAAJ&hl=en",
+  },
+  { icon: <Linkedin size={16} />, label: "LinkedIn", href: "https://www.linkedin.com/in/jhcheok/" },
+  {
+    icon: <FileText size={16} />,
+    label: "Resume",
+    href: "https://drive.google.com/file/d/1ruBMpq06NN1lkmKuMDuX4M0W1sTwDbkr/view?usp=sharing",
+  },
+  { icon: <Mail size={16} />, label: "Email", href: "mailto:hwjustincheok@gmail.com" },
+];
 
 function About() {
-  const navigate = useNavigate();
-  function navigateToBadminton() {
-    console.log("navigating to badminton");
-    navigate("/badminton");
-  }
   return (
-    <>
-      <div className="about">
-        {/* <h1 ref={title}>About</h1> */}
-        <p style={{ fontSize: "1.75rem" }}>Hi, I'm Justin!</p>
-        <img
-          src={icon}
-          style={{
-            height: "125px",
-            borderRadius: "3%",
-            // border: "1px solid white",
-          }}
-        ></img>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "5px",
-          }}
-        >
-          <p>Full-stack developer based in the Bay Area, CA.</p>
-          <p>
-            Completing a Master of Computer Science at UIUC and currently a Research Associate at the Digital Learning
-            Lab @ UCI.
-          </p>
-          <p>
-            Building keyboards, <span onClick={navigateToBadminton}>badminton</span>, & weightlifting on the side.
-          </p>
-        </div>
-        <h2 style={{ fontSize: "1.5rem" }}>Contact</h2>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-          }}
-        >
-          <p>Phone: +1 650-933-6363</p>
-          <p>Email: hwjustincheok@gmail.com</p>
-        </div>
-        <div className="aboutLinks">
-          <a href="https://github.com/Galaxeo" target="_blank" rel="noreferrer noopener">
-            GitHub
-          </a>
-          <a href="https://www.linkedin.com/in/jhcheok/" target="_blank" rel="noreferrer noopener">
-            LinkedIn
-          </a>
-          <a
-            href="https://drive.google.com/file/d/1ruBMpq06NN1lkmKuMDuX4M0W1sTwDbkr/view?usp=sharing"
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            Resume
-          </a>
-        </div>
+    <div className="about">
+      <img src={icon} alt="Illustrated avatar of Justin" style={{ height: "125px", borderRadius: "3%" }} />
+      <div style={{ textAlign: "center" }}>
+        <p style={{ fontSize: "1.6rem", letterSpacing: "0.04em" }}>Justin Cheok</p>
+        <p style={{ color: "var(--text-muted)", fontSize: "0.8rem", marginTop: "6px", lineHeight: "1.6" }}>
+          Humanoid Robot Pilot @ Figure · MCS, UIUC
+        </p>
+        <p style={{ color: "var(--text-subtle)", fontSize: "0.7rem", lineHeight: "1.6" }}>
+          prev. Research Associate, Digital Learning Lab @ UCI
+        </p>
       </div>
-    </>
+      <div className="aboutLinks">
+        {links.map(({ icon, label, href }) => {
+          const external = !href.startsWith("mailto:");
+          return (
+            <div key={label} className="aboutIconLink">
+              <a
+                href={href}
+                aria-label={label}
+                target={external ? "_blank" : undefined}
+                rel={external ? "noreferrer noopener" : undefined}
+              >
+                {icon}
+              </a>
+              <span className="aboutIconLabel">{label}</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="aboutInterests">
+        <Link to="/hobbies">photos</Link>
+      </p>
+    </div>
   );
 }
 export default About;

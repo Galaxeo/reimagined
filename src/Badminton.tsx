@@ -78,7 +78,7 @@ export default function Badminton() {
           }}
           style={{
             fontSize: "60vh",
-            color: isFlashing ? "#FFD700" : "inherit",
+            color: isFlashing ? "var(--flash)" : "inherit",
             transition: "color 0.1s ease-in-out",
             lineHeight: 1,
             margin: 0,
