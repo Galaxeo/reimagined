@@ -879,3 +879,10 @@ body,
   max-width: 100vw;
   max-height: 100vh;
 }
+/* viewer icons (arrows, full screen) get a faint halo around their shape so they stay visible over photos */
+.photoStep {
+  padding: 8px;
+}
+.photoStep svg {
+  filter: drop-shadow(0 0 1px var(--control-halo)) drop-shadow(0 0 2px var(--control-halo));
+}
