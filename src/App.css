@@ -866,3 +866,16 @@ body,
   opacity: 0.55;
   margin-bottom: 14px;
 }
+/* full screen toggle in the photo viewer, top right */
+.photoExpandToggle {
+  top: max(16px, 3vh);
+  right: max(16px, 4vw);
+  transform: none;
+}
+.photoExpanded {
+  background-color: var(--bg);
+}
+.photoExpanded img {
+  max-width: 100vw;
+  max-height: 100vh;
+}
