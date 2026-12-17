@@ -12,8 +12,7 @@ const TIMER_MODES: Record<TimerMode, { label: string; beeps: Beep[] }> = {
     label: "Two marks",
     beeps: [
       { at: 10, freq: 660 },
-      { at: 15, freq: 825 },
-      { at: 22, freq: 1031, repeatEvery: 1000 },
+      { at: 17, freq: 1031, repeatEvery: 1000 },
     ],
   },
   threeMark: {
