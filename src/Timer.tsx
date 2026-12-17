@@ -48,6 +48,32 @@ type FinalBeep = "keepGoing" | "threeTimes";
 
 const FINAL_BEEP_COUNT = 3;
 
+// beeps are queued on the audio clock this far ahead, so they still ring when the
+// tab is hidden and the browser has paused animation frames and throttled timers
+const SCHEDULE_AHEAD_S = 120;
+const TOP_UP_EVERY_MS = 5000;
+
+type Ring = { at: number; freq: number };
+
+// every ring whose time falls in [from, until), in timer seconds
+function ringsBetween(beeps: Beep[], finalBeep: FinalBeep, from: number, until: number) {
+  const rings: Ring[] = [];
+  for (const { at, freq, repeatEvery } of beeps) {
+    if (!repeatEvery) {
+      if (at >= from && at < until) rings.push({ at, freq });
+      continue;
+    }
+    const step = repeatEvery / 1000;
+    const maxRings = finalBeep === "threeTimes" ? FINAL_BEEP_COUNT : Infinity;
+    for (let k = Math.max(0, Math.ceil((from - at) / step - 1e-9)); k < maxRings; k++) {
+      const t = at + k * step;
+      if (t >= until) break;
+      rings.push({ at: t, freq });
+    }
+  }
+  return rings;
+}
+
 const selectStyle = {
   padding: "6px 10px",
   fontSize: "14px",
@@ -68,10 +94,13 @@ export default function Timer() {
 
   const startRef = useRef<number>(0);
   const rafRef = useRef<number | null>(null);
-  const beepedRef = useRef<number[]>([]);
   const audioRef = useRef<AudioContext | null>(null);
   const flashTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const repeatRef = useRef<NodeJS.Timeout | null>(null);
+  // tones queued on the audio clock, so a stop or seek can silence them
+  const scheduledRef = useRef<Set<AudioNode>>(new Set());
+  const scheduledUntilRef = useRef(0); // timer seconds up to which rings are queued
+  const topUpRef = useRef<NodeJS.Timeout | null>(null);
+  const lastTickRef = useRef(0); // timer seconds at the previous frame, for the flash
   // mirrored in refs so the key listener never has to be torn down and re-bound
   const isRunningRef = useRef(false);
   const controlModeRef = useRef<ControlMode>(controlMode);
@@ -91,14 +120,7 @@ export default function Timer() {
     timerModeRef.current = timerMode;
   });
 
-  const clearRepeat = useCallback(() => {
-    if (repeatRef.current) {
-      clearInterval(repeatRef.current);
-      repeatRef.current = null;
-    }
-  }, []);
-
-  const beep = useCallback((freq: number) => {
+  const getAudio = useCallback(() => {
     if (!audioRef.current) {
       const AudioCtx =
         window.AudioContext ??
@@ -107,8 +129,19 @@ export default function Timer() {
     }
     const ctx = audioRef.current;
     if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }, []);
 
-    const now = ctx.currentTime;
+  const flash = useCallback(() => {
+    setIsFlashing(true);
+    if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
+    flashTimeoutRef.current = setTimeout(() => setIsFlashing(false), 300);
+  }, []);
+
+  // plays a bell at audio-clock time `when` (now if omitted or already past)
+  const playTone = useCallback((freq: number, when = 0) => {
+    const ctx = getAudio();
+    const now = Math.max(when, ctx.currentTime);
 
     // rolls off the top end so the tone stays warm rather than piercing
     const tone = ctx.createBiquadFilter();
@@ -121,6 +154,7 @@ export default function Timer() {
     comp.ratio.value = 8;
     tone.connect(comp);
     comp.connect(ctx.destination);
+    scheduledRef.current.add(comp);
 
     // bell-like: sine partials, the higher ones quieter and dying away faster
     const partials = [
@@ -140,75 +174,82 @@ export default function Timer() {
       gain.connect(tone);
       osc.start(now);
       osc.stop(now + decay + 0.02);
+      if (ratio === 1) {
+        // the fundamental rings longest: once it ends, the whole bell is done
+        osc.onended = () => {
+          comp.disconnect();
+          scheduledRef.current.delete(comp);
+        };
+      }
     }
+  }, [getAudio]);
 
-    setIsFlashing(true);
-    if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-    flashTimeoutRef.current = setTimeout(() => setIsFlashing(false), 300);
+  const cancelScheduled = useCallback(() => {
+    for (const node of scheduledRef.current) node.disconnect();
+    scheduledRef.current.clear();
+    if (topUpRef.current) {
+      clearInterval(topUpRef.current);
+      topUpRef.current = null;
+    }
   }, []);
 
-  const armRepeat = useCallback((freq: number, everyMs: number) => {
-    clearRepeat();
-    beep(freq);
-    let rings = 1;
-    repeatRef.current = setInterval(() => {
-      beep(freq);
-      rings += 1;
-      if (finalBeepRef.current === "threeTimes" && rings >= FINAL_BEEP_COUNT) {
-        clearRepeat();
-      }
-    }, everyMs);
-  }, [beep, clearRepeat]);
+  // queues every ring due in the next SCHEDULE_AHEAD_S seconds not already queued
+  const topUp = useCallback(() => {
+    if (!isRunningRef.current) return;
+    const ctx = getAudio();
+    const seconds = (performance.now() - startRef.current) / 1000;
+    const until = seconds + SCHEDULE_AHEAD_S;
+    const rings = ringsBetween(beepsRef.current, finalBeepRef.current, scheduledUntilRef.current, until);
+    for (const { at, freq } of rings) playTone(freq, ctx.currentTime + (at - seconds));
+    scheduledUntilRef.current = until;
+  }, [getAudio, playTone]);
 
-  // arrow keys nudge the clock; the beeps re-arm so they match the new time
+  // drops whatever is queued and re-queues from `seconds` on the timer
+  const scheduleFrom = useCallback((seconds: number) => {
+    cancelScheduled();
+    scheduledUntilRef.current = seconds;
+    lastTickRef.current = seconds;
+    topUp();
+    // only the endless final beep can outrun the window, but topping up is cheap
+    topUpRef.current = setInterval(topUp, TOP_UP_EVERY_MS);
+  }, [cancelScheduled, topUp]);
+
+  // arrow keys nudge the clock; the beeps re-queue so they match the new time
   const seek = useCallback((deltaMs: number) => {
     if (!isRunningRef.current) return;
     const now = performance.now();
     startRef.current = Math.min(startRef.current - deltaMs, now);
     const seconds = (now - startRef.current) / 1000;
     setElapsed(seconds);
+    scheduleFrom(seconds);
+  }, [scheduleFrom]);
 
-    beepedRef.current = beepsRef.current.filter((b) => seconds >= b.at).map((b) => b.at);
-    const ringing = beepsRef.current.find((b) => b.repeatEvery && seconds >= b.at);
-    if (ringing?.repeatEvery) {
-      if (!repeatRef.current) armRepeat(ringing.freq, ringing.repeatEvery);
-    } else {
-      clearRepeat();
-    }
-  }, [armRepeat, clearRepeat]);
-
+  // draws the clock and flashes on each ring; the sound itself is already queued
   const tick = useCallback(function tick() {
     const seconds = (performance.now() - startRef.current) / 1000;
     setElapsed(seconds);
-    for (const { at, freq, repeatEvery } of beepsRef.current) {
-      if (seconds >= at && !beepedRef.current.includes(at)) {
-        beepedRef.current.push(at);
-        if (repeatEvery) {
-          armRepeat(freq, repeatEvery);
-        } else {
-          beep(freq);
-        }
-      }
+    if (ringsBetween(beepsRef.current, finalBeepRef.current, lastTickRef.current, seconds).length) {
+      flash();
     }
+    lastTickRef.current = seconds;
     rafRef.current = requestAnimationFrame(tick);
-  }, [armRepeat, beep]);
+  }, [flash]);
 
   const start = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    clearRepeat();
-    beepedRef.current = [];
     startRef.current = performance.now();
     setElapsed(0);
     setEmote(null);
     setIsRunning(true);
     isRunningRef.current = true;
+    scheduleFrom(0);
     rafRef.current = requestAnimationFrame(tick);
-  }, [tick, clearRepeat]);
+  }, [tick, scheduleFrom]);
 
   const pausedAtRef = useRef(0); // ms elapsed at the moment of stop
 
   const stop = useCallback(() => {
-    clearRepeat();
+    cancelScheduled();
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
@@ -218,7 +259,8 @@ export default function Timer() {
 
       // two-mark only: stopping before the first mark gets a low "too early" bell
       if (timerModeRef.current === "twoMark" && ms / 1000 < beepsRef.current[0].at) {
-        beep(EARLY_STOP_FREQ);
+        playTone(EARLY_STOP_FREQ);
+        flash();
       }
 
       const hit = funnyNumberAt(ms / 1000);
@@ -228,34 +270,24 @@ export default function Timer() {
     }
     setIsRunning(false);
     isRunningRef.current = false;
-  }, [beep, clearRepeat]);
-  
+  }, [playTone, flash, cancelScheduled]);
+
   const resume = useCallback(() => {
     if (isRunningRef.current || pausedAtRef.current <= 0) return; // nothing to resume
-    clearRepeat();
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
-  
+
     setEmote(null);
-    const now = performance.now();
-    startRef.current = now - pausedAtRef.current; // continue from where we stopped
-    const seconds = pausedAtRef.current / 1000;
-  
-    // re-arm beeps to match the restored time
-    beepedRef.current = beepsRef.current.filter((b) => seconds >= b.at).map((b) => b.at);
-    const ringing = beepsRef.current.find((b) => b.repeatEvery && seconds >= b.at);
-    if (ringing?.repeatEvery) armRepeat(ringing.freq, ringing.repeatEvery);
-  
+    startRef.current = performance.now() - pausedAtRef.current; // continue from where we stopped
     setIsRunning(true);
     isRunningRef.current = true;
+    scheduleFrom(pausedAtRef.current / 1000);
     rafRef.current = requestAnimationFrame(tick);
-  }, [tick, armRepeat, clearRepeat]);
-
- 
+  }, [tick, scheduleFrom]);
 
   useEffect(() => {
-    // swapping presets mid-run re-arms the new marks against the current time
+    // swapping presets mid-run re-queues the new marks against the current time
     if (isRunningRef.current) seek(0);
-  }, [timerMode, seek]);
+  }, [timerMode, finalBeep, seek]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -300,7 +332,7 @@ export default function Timer() {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current);
-      if (repeatRef.current) clearInterval(repeatRef.current);
+      if (topUpRef.current) clearInterval(topUpRef.current);
       audioRef.current?.close();
     };
   }, []);
